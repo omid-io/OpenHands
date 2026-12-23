@@ -54,6 +54,19 @@ function bucketsFor(
   );
 }
 export const CHARTS: MetricChart[] = ["none", "sparkline", "bars"];
+
+/** A share bar draws a 0 to 100% value, so only a percent card offers it. */
+const chartsFor = (
+  declaration: Pick<MetricCardDeclaration, "display">,
+  size: CardSize,
+): MetricChart[] => {
+  // A sparkline is the small card's chart; bars need the room of a bigger one.
+  const charts: MetricChart[] =
+    size === "small" ? ["none", "sparkline"] : CHARTS;
+  return declaration.display.format === "percent"
+    ? [...charts, "share"]
+    : charts;
+};
 export const FOOTERS: MetricFooter[] = ["count", "total", "as_of", "none"];
 
 /** A window total adds up a flow. A level has no total, so it shows its latest value. */
@@ -73,8 +86,7 @@ export function choicesFor(
   window?: MetricWindow,
 ): Record<ViewOption, readonly string[]> {
   const choices: Record<ViewOption, readonly string[]> = {
-    // A sparkline is the small card's chart; bars need the room of a bigger one.
-    chart: size === "small" ? ["none", "sparkline"] : CHARTS,
+    chart: chartsFor(declaration, size),
     window: WINDOWS,
     bucket: bucketsFor(declaration, window),
     // A 24 hour window holds only today, which is never a full bucket.
@@ -132,7 +144,8 @@ export function bucketOf(
   view: MetricCardView,
   grain?: OutcomeGrain,
 ): MetricBucket | null {
-  if (view.chart === "none" && view.headline !== "last_full_bucket") {
+  const drawsBuckets = view.chart !== "none" && view.chart !== "share";
+  if (!drawsBuckets && view.headline !== "last_full_bucket") {
     return null;
   }
   if (view.bucket !== "auto") return view.bucket;
