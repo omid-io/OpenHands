@@ -14,7 +14,10 @@ import type {
   TableCardView,
 } from "#/types/factory-cards";
 
-export type ViewOption = Exclude<keyof MetricCardView, "size" | "title">;
+export type ViewOption = Exclude<
+  keyof MetricCardView,
+  "size" | "title" | "compare"
+>;
 
 export const WINDOWS: MetricWindow[] = ["24h", "7d", "30d", "all"];
 export const BUCKETS: (MetricBucket | "auto")[] = [
@@ -132,6 +135,7 @@ export function resolveView(
     bucket: pick("bucket", inWindow.bucket),
     headline: pick("headline", inWindow.headline),
     footer: pick("footer"),
+    ...(declaration.view.compare && { compare: declaration.view.compare }),
     ...(saved?.title?.trim() && { title: saved.title.trim() }),
   };
 }
@@ -204,6 +208,7 @@ export function readRequest(
     window: view.window,
     bucket,
     headline: view.headline,
+    ...(view.compare === "previous_window" && { compare: view.compare }),
     // Always sent when the service saves card options: left out, the service
     // reads the window and buckets saved for the placement, not the ones just
     // picked.
